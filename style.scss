@@ -1,10 +1,11 @@
-@import 'matugen';
+@import 'color';
 
-$purple: #cba6f7;
-$red: #f38ba8;
-$orange: #f9e2af;
-$green: #a6e3a1;
-$blue: #89b4fa;
+$purple: #907aa9;
+$red: #eb6f92;
+$orange: #ea9a97;
+$yellow: #f6c177;
+$green: #31748f;
+$blue: #9ccfd8;
 
 /*
 $bg: #1e1e2e;
@@ -20,10 +21,10 @@ $subtext0: #a6adc8;
 $subtext1: #bac2de;
 */
 
-$rounding: 15px;
-$outsideMargin: 10px;
-$font: 'JetBrainsMono Nerd Font Propo';
-$fontWeight: bold;
+$rounding: 99px;
+$outsideMargin: 0px;
+$font: 'Rubik';
+$fontWeight: 500;
 $fontSize: 1rem;
 $arch: #1793d1;
 
@@ -46,76 +47,133 @@ window.Dock {
   background: transparent;
   color: $fg;
 
-  > centerbox {
-    background: rgba($bg, 0.3);
+  >centerbox {
+
     border-radius: $rounding;
     margin: $outsideMargin;
-    border: 1px $border solid;
 
-    > box {
+
+    >box {
       padding: 5px;
     }
   }
 
-  &.Bar > centerbox {
+  &.Bar>centerbox {
     margin-bottom: 0;
   }
 
-  &.Dock > centerbox {
+  &.Dock>centerbox {
     margin-top: 0;
   }
 
   button {
     all: unset;
-    background: rgba($surface0, 0.7);
-    padding: 8px 15px;
+    background: rgba($bg, 0.9);
     border-radius: $rounding;
-    margin: 2px;
+    padding: 2px 7px;
+    margin: 8px 3px;
     outline: 0px;
     transition:
       100ms linear padding,
       100ms ease-in-out background;
 
-    &.arch {
-      color: $arch;
+
+
+    &.clock-button {
+      background: rgba($bg, 0.9);
+      color: $fg;
     }
 
     &.wifi {
-      background: rgba($blue, 0.9);
-      color: $surface0;
+      background: rgba($bg, 0.9);
+      color: $yellow;
     }
 
     &.bluetooth {
-      background: rgba($purple, 0.9);
-      color: $surface0;
+      background: rgba($bg, 0.9);
+      color: $red;
     }
 
     &.battery {
-      background: rgba($green, 0.9);
-      color: $surface0;
+      background: rgba($bg, 0.9);
+      color: $accent;
+      
+      label {
+        font-weight: 700;
+      }
     }
 
     &.volume {
-      background: rgba($orange, 0.9);
-      color: $surface0;
+      background: rgba($bg, 0.9);
+      color: $orange;
     }
 
     &.swaync {
-      background: rgba($red, 0.9);
-      color: $surface0;
+      background: rgba($bg, 0.9);
+      color: $red;
     }
 
-    &.workspace,
+
     &.arch {
       // background: rgba($surface0, 0.2);
-      background: transparent;
+      background: rgba($bg, 0.9);
+      padding-right: 9px;
     }
 
+    &.bar-player-btn {
+      all: unset;
+      background: rgba($bg, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      border-radius: $rounding; /* Matches perfect pill styling layout */
+      margin: 7px 3px; 
+      color: $green;
+      padding: 2px 7px; 
+     
+
+    }
     &.selected {
       background: rgba($overlay1, 0.1);
       // background: rgba($surface2, 0.7);
       padding: 8px 20px;
     }
+    
+    
+  }
+
+  
+
+  //Workspaces
+  .workspace {
+    all: unset;
+    background: rgba($bg, 1);
+    border-radius: $rounding;
+    
+    // Aligns the outer block with the sibling buttons' vertical footprint
+    margin: 7px 3px; 
+    padding: 2px 3px; 
+  }
+
+  .workspace button {
+    all: unset;
+    background: rgba($surface1, 1);
+    border-radius: $rounding;
+    padding: 5px 10px;
+    margin: 3px 2.5px; // Reduced vertical margin to 0px so it stays centered
+    transition:
+      200ms ease-in-out background,
+      200ms ease-in-out color;
+  }
+
+  .workspace button.empty {
+    color: rgba($grey0, 1);
+    padding: 5px 10px;
+  }
+
+  .workspace button.active {
+    padding: 5px 20px; // Changed top/bottom from 0px to 5px to keep text vertically stable
+    background: rgba($accent, 1);
+    color: rgba($bg, 1);
+    font-weight: 500;
   }
 
   .apps {
@@ -145,7 +203,7 @@ window.Dock {
   .smallArt {
     margin-right: 10px;
 
-    > picture {
+    >picture {
       border-radius: calc($rounding / 3);
     }
   }
@@ -163,27 +221,26 @@ window.Dock {
 
 window#wifiPopup {
   background: transparent;
-
   .wifiOverlay {
-    background-color: rgba($blue, 0.3);
+    background-color: rgba($bg, 0.75);
     border: 1px $border solid;
     padding: 8px 15px;
-    border-radius: $rounding;
+    border-radius: 15px;
 
     .title {
       margin-bottom: 5px;
     }
 
     button {
-      background: rgba($blue, 0.3);
+      background: rgba($bg, 0.3);
       margin-bottom: 3px;
       outline: 0;
-      border-radius: $rounding;
+      border-radius: 15px;
 
       transition: 100ms ease-in-out all;
 
       &:hover {
-        background: rgba($blue, 0.4);
+        background: rgba($bg, 0.4);
       }
     }
 
@@ -212,14 +269,77 @@ window#wifiPopup {
   }
 }
 
+window#calendarPopup {
+  background: transparent;
+
+  /* 1. Fixed class name to match your Calendar component */
+  .calendar-overlay {
+    /* 2. Set to 1 for a completely solid background color */
+    background-color: rgba($bg, 1); 
+    border: 1px $border solid;
+    padding: 12px 15px;
+    border-radius: 15px;
+
+    .title {
+      margin-bottom: 8px;
+    }
+
+    /* Combined button rules into a single clean block */
+    button {
+      /* Made the buttons less transparent (0.7 instead of 0.3) */
+      background: rgba($bg, 0.7); 
+      margin-bottom: 3px;
+      outline: 0;
+      border: none;
+      transition: 100ms ease-in-out all;
+
+      &:hover {
+        /* Made hover state almost entirely opaque */
+        background: rgba($bg, 0.9); 
+      }
+
+      /* Native GTK rounding rules for stack elements */
+      &:first-child {
+        border-top-right-radius: $rounding;
+        border-top-left-radius: $rounding;
+      }
+
+      &:last-child {
+        border-bottom-right-radius: $rounding;
+        border-bottom-left-radius: $rounding;
+      }
+    }
+
+    label {
+      color: $fg;
+    }
+
+    /* Native GTK Calendar Widget Styles */
+    calendar {
+      /* Target the days belonging to the previous or next month */
+      .other-month {
+        color: rgba($fg, 0.3); // Makes non-current month dates lighter
+      }
+      
+      /* Optional: Highlights today's date */
+      &:selected, .today {
+        color: rgba($bg, 1); // Forces it to be solid, bright text
+        font-weight: bold;
+        background-color: rgba($accent, 1); // Adds a subtle background circle around today's date
+
+      }
+    }
+  }
+}
+
 window#bluetoothPopup {
   background: transparent;
 
   .bluetoothOverlay {
-    background: rgba($purple, 0.3);
+    background: rgba($bg, 0.75);
     border: 1px $border solid;
     padding: 8px 15px;
-    border-radius: $rounding;
+    border-radius: 15px;
 
     .title {
       margin-bottom: 5px;
@@ -241,7 +361,7 @@ window#bluetoothPopup {
     }
 
     button {
-      background: rgba($purple, 0.3);
+      background: rgba($bg, 0.3);
       margin-bottom: 3px;
       outline: 0;
       border-radius: $rounding;
@@ -249,7 +369,7 @@ window#bluetoothPopup {
       transition: 100ms ease-in-out all;
 
       &:hover {
-        background: rgba($purple, 0.4);
+        background: rgba($bg, 0.4);
       }
     }
 
@@ -277,10 +397,10 @@ window#batteryPopup {
   background: transparent;
 
   .batteryOverlay {
-    background: rgba($green, 0.3);
+    background: rgba($bg, 0.75);
     border: 1px $border solid;
     padding: 8px 15px;
-    border-radius: $rounding;
+    border-radius: 15px;
 
     .title {
       margin-bottom: 5px;
@@ -306,9 +426,9 @@ window#archPopup {
   background: transparent;
 
   .archOverlay {
-    background: rgba($surface0, 0.3);
+    background: rgba($bg, 0.75);
     padding: 8px;
-    border-radius: $rounding;
+    border-radius: 15px;
     min-width: 200px;
     border: 1px $border solid;
 
@@ -337,10 +457,10 @@ window#volumePopup {
   background: transparent;
 
   .volumeOverlay {
-    background: rgba($orange, 0.3);
+    background: rgba($bg, 0.75);
     border: 1px $border solid;
     padding: 8px 15px;
-    border-radius: $rounding;
+    border-radius: 15px;
 
     .title {
       margin-bottom: 5px;
@@ -364,6 +484,7 @@ window#volumePopup {
 
     scale {
       transform: rotate(180deg);
+
       trough {
         background: rgba($fg, 0.4);
         border-radius: $rounding;
@@ -374,6 +495,7 @@ window#volumePopup {
           background: $fg;
         }
       }
+
       slider {
         all: unset;
 
@@ -390,73 +512,97 @@ window#playerPopup {
   background: transparent;
 
   .playerOverlay {
-    background: rgba($surface0, 0.3);
+    background: rgba($bg, 0.85);
     border: 1px $border solid;
-    padding: 8px;
-    border-radius: $rounding;
-    min-width: 200px;
+    padding: 12px;
+    border-radius: 16px;
+    min-width: 320px;
     color: $fg;
 
-    // box {
-    //   outline: 1px red solid;
-    // }
-
-    // label {
-    //   color: $fg;
-    //   outline: 2px blue solid;
-    // }
-
-    .title {
-      margin-bottom: 10px;
+    .header-title {
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.8;
+      margin-bottom: 2px;
     }
 
     .qlabel {
-      margin-top: 5px;
-      margin-bottom: 5px;
-    }
-
-    .queue {
-      .songs > box {
-        margin-top: 5px;
-
-        .queueTb {
-          margin-right: 10px;
-
-          picture {
-            border-radius: calc($rounding / 3);
-          }
-        }
-      }
-    }
-
-    .secondary {
+      font-size: 12px;
+      font-weight: 600;
       color: $subtext0;
-      font-size: $fontSize * 0.8;
+      margin-top: 4px;
+      margin-bottom: 2px;
     }
 
-    .song {
-      .coverArt {
-        margin-right: 15px;
+    .song-display {
+      margin: 0;
+      padding: 0;
 
-        picture {
-          border-radius: $rounding;
+      button.song-info-button {
+        all: unset;
+        background-color: rgba($surface0, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        padding: 10px 14px;
+        margin-top: 4px;
+        width: 100%;
+
+        &:hover {
+          background-color: rgba($surface1, 0.6);
+        }
+
+        /* Forces the image to be clearly visible and sharp */
+        .popup-cover-art {
+          min-width: 64px;
+          min-height: 64px;
+          max-width: 64px;
+          max-height: 64px;
+          border-radius: 8px;
+        }
+
+        .popup-song-title {
+          font-size: 16px;
+          font-weight: 700;
+          color: $fg;
+        }
+
+        .popup-song-artist {
+          font-size: 13px;
+          color: $subtext0;
         }
       }
 
       .controls {
-        margin-top: 3px;
+        margin-top: 4px;
 
-        .control {
-          font-size: $fontSize * 1.25;
-          transition: 100ms ease-in-out color;
+        .control-btn {
+          font-size: 18px;
+          color: $fg;
 
-          &:nth-child(2) {
-            margin-left: 5px;
-            margin-right: 5px;
+          &.play-pause {
+            font-size: 22px;
           }
 
           &:hover {
-            color: $subtext1;
+            color: $blue;
+          }
+        }
+      }
+    }
+
+    .queue-section {
+      .songs {
+        .queue-item {
+          margin-top: 2px;
+          
+          .queue-title {
+            color: $fg;
+            font-size: 13px;
+          }
+          
+          .queue-artist {
+            color: $subtext0;
+            font-size: 11px;
           }
         }
       }
@@ -494,7 +640,7 @@ window#launcher {
       border-bottom: 1px $border solid;
       padding-bottom: 5px;
 
-      > label {
+      >label {
         margin-left: 15px;
       }
 
@@ -549,7 +695,7 @@ window#appPopup {
   button {
     all: unset;
     padding: 10px;
-    background: rgba($surface0, 0.3);
+    background: rgba($bg, 0.75);
     border: 1px $border solid;
 
     border-left: 1px $border solid;
@@ -594,7 +740,7 @@ window.osd {
   padding: 15px;
   padding-top: 10px;
 
-  > box {
+  >box {
     background: transparent;
 
     .bar {
@@ -606,3 +752,39 @@ window.osd {
     }
   }
 }
+
+
+// ==========================================
+// Weather Widget Styles
+// ==========================================
+button.weather-button {
+  all: unset;
+  background: rgba($bg, 0.9); 
+  color: $fg;
+  border-radius: $rounding;   
+  padding: 4px 12px;
+  margin: 8px 3px;            
+  .weather-icon {
+    font-size: $fontSize * 1.3; 
+    color: $blue;               
+  }
+
+  .icon-minimal {
+    font-size: $fontSize * 1.1;
+    color: $blue;
+  }
+
+  .temperature-label {
+    font-weight: 700;
+    font-size: $fontSize * 1.05;
+    line-height: 1;
+  }
+
+  .condition-label {
+    font-size: $fontSize * 0.85;
+    color: $yellow;           /* Uses your theme's muted text color */
+    line-height: 1;
+  }
+}
+
+

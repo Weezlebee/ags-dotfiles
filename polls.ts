@@ -23,26 +23,12 @@ export const album = createPoll(
   'playerctl metadata xesam:album -p spotify'
 );
 
+/* FIXED COVER ART POLL */
 export const coverArt = createPoll(
   '',
   1000,
   'playerctl metadata mpris:artUrl -p spotify',
-  out => {
-    const name = out.split('/').pop();
-    if (!name && title())
-      return `${home}/.config/ags/spotify/local.png`;
-    if (!out || !name) return '';
-
-    execAsync(
-      `test -f "${home}/.config/ags/spotify/${name}.jpg"`
-    ).catch(() =>
-      execAsync(
-        `wget -q "${out}" -O "${home}/.config/ags/spotify/${name}.jpg"`
-      ).catch(console.error)
-    );
-
-    return `${home}/.config/ags/spotify/${name}.jpg`;
-  }
+  out => out.trim()
 );
 
 export const isPlaying = createPoll(false, 200, () =>
@@ -53,9 +39,13 @@ export const isPlaying = createPoll(false, 200, () =>
 
 export const wifi = createPoll(
   '',
-  5000,
-  'nmcli -g name connection show --active',
-  out => out.split('\n')[0]
+  2000,
+  'nmcli -t -f name connection show --active',
+  out =>
+    out
+      .split('\n')
+      .map(s => s.trim())
+      .find(s => s && s !== 'lo') ?? ''
 );
 
 export const wifiBlocked = createPoll(false, 5000, () =>
@@ -176,7 +166,7 @@ export const batteryStatus = createPoll(
 export const batteryPercent = createPoll(
   '',
   10000,
-  'cat /sys/class/power_supply/BAT0/capacity',
+  'cat /sys/class/power_supply/BAT1/capacity',
   out => {
     if (
       parseInt(out) == 20 &&

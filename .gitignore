@@ -3,3 +3,12 @@ node_modules/
 spotify/
 .env
 wpthumbnail
+# Ignore AGS cache and runtime directories
+.ags/
+
+# Ignore node modules if you installed any extra npm packages
+node_modules/
+
+# Ignore local environment variables or secrets
+.env
+*.local

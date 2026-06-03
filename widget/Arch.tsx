@@ -72,7 +72,7 @@ export function ArchPopup({
         }
         onClicked={() => {
           setActivePopup(null);
-          execAsync('kitty --hold fastfetch');
+          execAsync('kitty --hold neofetch');
         }}>
         <label label="about this distro" />
       </button>

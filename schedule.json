@@ -1,0 +1,19 @@
+{
+  "Monday": [
+    { "time": "09:00 - 10:30", "title": "Math Class" },
+    { "time": "13:00 - 14:00", "title": "Gym Session" }
+  ],
+  "Tuesday": [
+    { "time": "10:00 - 11:30", "title": "Coding Project" },
+    { "time": "15:00 - 16:30", "title": "Study Group" }
+  ],
+  "Wednesday": [
+    { "time": "11:00 - 12:00", "title": "Weekly Sync Meeting" }
+  ],
+  "Thursday": [],
+  "Friday": [
+    { "time": "14:00 - 15:00", "title": "Review & Wrap-up" }
+  ],
+  "Saturday": [],
+  "Sunday": []
+}

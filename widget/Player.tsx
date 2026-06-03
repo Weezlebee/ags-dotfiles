@@ -14,13 +14,17 @@ type Song = [title: string, artist: string, art: string];
 const [currentSong, setCurrentSong] = createState<Song>([
   'Title',
   'Artist',
-  `${home}/.config/ags/spotify/local.png`,
+  `${home}/.config/ags/spotify/cover.jpg`,
 ]);
 
-const [playerMargin, setPlayerMargin] = createState(0);
-const [queue, setQueue] = createState<Song[]>([]);
+const [playerMarginState, setPlayerMargin] = createState(0);
+export { playerMarginState as playerMargin };
 
+const [queue, setQueue] = createState<Song[]>([]);
 let queueOutdated = true;
+
+// Keep track of our image widget reference globally so we can force-refresh it
+let popupImageRef: Gtk.Image | null = null;
 
 title.subscribe(() => {
   const songClone: Song = [...currentSong()];
@@ -40,10 +44,34 @@ artist.subscribe(() => {
   setCurrentSong(songClone);
 });
 
+// Download management handled synchronously through standard sequential process triggers
 coverArt.subscribe(() => {
-  const songClone: Song = [...currentSong()];
-  songClone[2] = coverArt();
-  setCurrentSong(songClone);
+  const url = coverArt();
+  const localPath = `${home}/.config/ags/spotify/cover.jpg`;
+
+  if (!url) {
+    const songClone: Song = [...currentSong()];
+    songClone[2] = 'audio-x-generic';
+    setCurrentSong(songClone);
+    if (popupImageRef) popupImageRef.set_from_icon_name('audio-x-generic');
+    return;
+  }
+
+  execAsync(['curl', '-s', '-L', url, '-o', localPath])
+    .then(() => {
+      const songClone: Song = [...currentSong()];
+      songClone[2] = localPath;
+      setCurrentSong(songClone);
+      
+      // Force GTK to reload the file completely from disk bypassing cache structures
+      if (popupImageRef) {
+        popupImageRef.set_from_file(localPath);
+      }
+    })
+    .catch(err => {
+      console.error(`Failed to download art: ${err}`);
+      if (popupImageRef) popupImageRef.set_from_icon_name('audio-x-generic');
+    });
 });
 
 async function getQueue() {
@@ -65,22 +93,14 @@ async function getQueue() {
   ).queue;
 
   const images = data.map((song: Record<string, any>) => {
-    const imageUrl = song.album.images[0]?.url; // 640x640, about 120kb
-
-    if (!imageUrl && song.name)
-      return `${home}/.config/ags/spotify/local.png`; // for local files
-    if (!song.name) return `${home}/.config/ags/spotify/local.png`; // same image but for some weird stuff??
-
+    const imageUrl = song.album.images[0]?.url;
+    if (!imageUrl && song.name) return `${home}/.config/ags/spotify/cover.jpg`;
+    if (!song.name) return `${home}/.config/ags/spotify/cover.jpg`;
     const fileName = imageUrl.split('/').pop();
 
-    execAsync(
-      `test -f "${home}/.config/ags/spotify/${fileName}.jpg"`
-    ).catch(() =>
-      execAsync(
-        `wget -q "${imageUrl}" -O "${home}/.config/ags/spotify/${fileName}.jpg"`
-      ).catch(console.error)
+    execAsync(`test -f "${home}/.config/ags/spotify/${fileName}.jpg"`).catch(() =>
+      execAsync(`wget -q "${imageUrl}" -O "${home}/.config/ags/spotify/${fileName}.jpg"`).catch(console.error)
     );
-
     return `${home}/.config/ags/spotify/${fileName}.jpg`;
   });
 
@@ -93,11 +113,7 @@ async function getQueue() {
   );
 }
 
-export function PlayerButton({
-  altLayout = false,
-}: {
-  altLayout?: Boolean;
-}) {
+export function PlayerButton({ altLayout = false }: { altLayout?: Boolean }) {
   function togglePlayer() {
     if (activePopup() == 'player') {
       setActivePopup(null);
@@ -112,225 +128,108 @@ export function PlayerButton({
 
   return (
     <button
-      class="mpris"
+      class="bar-player-btn inline-text"
       $={self => {
         playerButtonRef = self;
         self.set_cursor(Gdk.Cursor.new_from_name('pointer', null));
       }}>
-      {altLayout ? (
-        <box>
-          <overlay
-            widthRequest={53}
-            heightRequest={20}
-            class="smallArt">
-            <Gtk.Picture
-              contentFit={Gtk.ContentFit.COVER}
-              $type="overlay"
-              $={self => {
-                coverArt.subscribe(() => {
-                  const path = coverArt();
-                  if (path && path !== 'none') {
-                    self.set_file(Gio.File.new_for_path(path));
-                  }
-                });
-              }}
-            />
-            <Gtk.GestureClick
-              button={1}
-              onPressed={() => {
-                execAsync('playerctl play-pause -p spotify');
-              }}
-            />
-          </overlay>
-          <box
-            orientation={Gtk.Orientation.VERTICAL}
-            valign={Gtk.Align.CENTER}>
-            <label
-              label={currentSong(s => s[0])}
-              halign={Gtk.Align.START}
-            />
-            <label
-              label={currentSong(s => s[1])}
-              halign={Gtk.Align.START}
-              class="secondary"
-            />
-            <Gtk.GestureClick button={1} onPressed={togglePlayer} />
-          </box>
-        </box>
-      ) : (
-        <box>
-          <box>
-            <label
-              class="icon"
-              label={isPlaying(v => (v ? '' : ''))}
-            />
-            <Gtk.GestureClick
-              button={1}
-              onPressed={() => {
-                execAsync('playerctl play-pause -p spotify');
-              }}
-            />
-          </box>
-          <box>
-            <label label={currentSong(s => s[0])} /> -{' '}
-            <label label={currentSong(s => s[1])} /> (spotify){' '}
-            <Gtk.GestureClick button={1} onPressed={togglePlayer} />
-          </box>
-        </box>
-      )}
+      <box 
+        orientation={Gtk.Orientation.HORIZONTAL} 
+        valign={Gtk.Align.CENTER} 
+        halign={Gtk.Align.CENTER}
+        spacing={6}
+        class="player-btn-box">
+        <label label={currentSong(s => s[0])} class="bar-title" maxWidthChars={20} ellipsize={3} />
+        <label label="-" class="bar-separator" />
+        <label label={currentSong(s => s[1])} class="bar-artist" maxWidthChars={15} ellipsize={3} />
+        <Gtk.GestureClick button={1} onPressed={togglePlayer} />
+      </box>
     </button>
   );
 }
 
-export function PlayerPopup({
-  gdkmonitor,
-}: {
-  gdkmonitor: Gdk.Monitor;
-}) {
+export function PlayerPopup({ gdkmonitor, margin }: { gdkmonitor: Gdk.Monitor; margin: any }) {
   return (
     <Popup
       gdkmonitor={gdkmonitor}
       name="playerPopup"
       visible={activePopup(a => a == 'player')}
-      margin={playerMargin}
+      margin={margin}
       cssClass="playerOverlay"
       halign={Gtk.Align.START}
-      widthRequest={200}>
-      <box
-        class="title"
-        orientation={Gtk.Orientation.VERTICAL}
-        widthRequest={100}>
-        <label label="Currently Playing" widthRequest={100} />
-      </box>
-      <box
-        orientation={Gtk.Orientation.HORIZONTAL}
-        heightRequest={80}
-        halign={Gtk.Align.CENTER}
-        class="song">
-        {/* set widthRequest to 80 + margin */}
-        <overlay
-          heightRequest={80}
-          widthRequest={95}
-          class="coverArt">
-          <Gtk.Picture
-            contentFit={Gtk.ContentFit.COVER}
-            $type="overlay"
-            $={self => {
-              coverArt.subscribe(() => {
-                const path = coverArt();
-                if (path && path !== 'none') {
-                  self.set_file(Gio.File.new_for_path(path));
-                }
-              });
-            }}
-          />
-        </overlay>
-        <box
-          orientation={Gtk.Orientation.VERTICAL}
-          halign={Gtk.Align.CENTER}
-          valign={Gtk.Align.CENTER}
-          class="songText">
-          <label
-            class="primary"
-            label={currentSong(s => s[0])}
-            halign={Gtk.Align.CENTER}
-          />
-          <label
-            class="secondary"
-            label={currentSong(s => s[1])}
-            halign={Gtk.Align.CENTER}
-          />
-          <box
-            class="controls"
-            orientation={Gtk.Orientation.HORIZONTAL}
-            halign={Gtk.Align.CENTER}>
-            <label
-              class="control"
-              label="󰙣"
-              $={self => {
-                self.set_cursor(
-                  Gdk.Cursor.new_from_name('pointer', null)
-                );
-              }}>
-              <Gtk.GestureClick
-                button={1}
-                onPressed={() => {
-                  execAsync('playerctl previous -p spotify');
+      widthRequest={320}>
+      <box orientation={Gtk.Orientation.VERTICAL} class="popup-container" spacing={10} hexpand={true}>
+        
+        <label label="Currently Playing" class="header-title" halign={Gtk.Align.CENTER} />
+
+        <box orientation={Gtk.Orientation.VERTICAL} class="song-display" spacing={10} halign={Gtk.Align.CENTER}>
+          
+          <button class="song-info-button">
+            <box orientation={Gtk.Orientation.HORIZONTAL} spacing={14} valign={Gtk.Align.CENTER}>
+              
+              {/* Force-loaded clean file widget wrapper */}
+              <image 
+                class="popup-cover-art" 
+                pixelSize={64}
+                valign={Gtk.Align.CENTER}
+                halign={Gtk.Align.CENTER}
+                $={self => {
+                  popupImageRef = self;
+                  // Initial fallback load
+                  const path = currentSong()[2];
+                  if (path.startsWith('/')) {
+                    self.set_from_file(path);
+                  } else {
+                    self.set_from_icon_name('audio-x-generic');
+                  }
                 }}
               />
+              
+              <box orientation={Gtk.Orientation.VERTICAL} halign={Gtk.Align.START} valign={Gtk.Align.CENTER} class="song-info-box">
+                <label class="primary popup-song-title" label={currentSong(s => s[0])} halign={Gtk.Align.START} maxWidthChars={18} ellipsize={3} />
+                <label class="secondary popup-song-artist" label={currentSong(s => s[1])} halign={Gtk.Align.START} maxWidthChars={18} ellipsize={3} />
+              </box>
+            </box>
+            <Gtk.GestureClick button={1} onPressed={() => execAsync('playerctl play-pause -p spotify')} />
+          </button>
+
+          {/* Controls */}
+          <box class="controls" orientation={Gtk.Orientation.HORIZONTAL} halign={Gtk.Align.CENTER} spacing={24}>
+            <label class="control-btn" label="󰙣" $={self => self.set_cursor(Gdk.Cursor.new_from_name('pointer', null))}>
+              <Gtk.GestureClick button={1} onPressed={() => execAsync('playerctl previous -p spotify')} />
             </label>
-            <label
-              class="control"
-              label={isPlaying(v => (v ? '' : ''))}
-              $={self => {
-                self.set_cursor(
-                  Gdk.Cursor.new_from_name('pointer', null)
-                );
-              }}>
-              <Gtk.GestureClick
-                button={1}
-                onPressed={() => {
-                  execAsync('playerctl play-pause -p spotify');
-                }}
-              />
+            <label class="control-btn play-pause" label={isPlaying(v => (v ? '' : ''))} $={self => self.set_cursor(Gdk.Cursor.new_from_name('pointer', null))}>
+              <Gtk.GestureClick button={1} onPressed={() => execAsync('playerctl play-pause -p spotify')} />
             </label>
-            <label
-              class="control"
-              label="󰙡"
-              $={self => {
-                self.set_cursor(
-                  Gdk.Cursor.new_from_name('pointer', null)
-                );
-              }}>
-              <Gtk.GestureClick
-                button={1}
-                onPressed={() => {
-                  setCurrentSong(queue()[0]);
-                  setQueue(queue().slice(1));
-                  execAsync('playerctl next -p spotify');
-                }}
-              />
+            <label class="control-btn" label="󰙡" $={self => self.set_cursor(Gdk.Cursor.new_from_name('pointer', null))}>
+              <Gtk.GestureClick button={1} onPressed={() => {
+                setCurrentSong(queue()[0] || currentSong());
+                setQueue(queue().slice(1));
+                execAsync('playerctl next -p spotify');
+              }} />
             </label>
           </box>
         </box>
-      </box>
-      <box orientation={Gtk.Orientation.VERTICAL} class="queue">
-        <label label="Queue" class="qlabel" />
 
-        <scrolledwindow heightRequest={300} widthRequest={300}>
-          <box orientation={Gtk.Orientation.VERTICAL} class="songs">
-            <For each={queue}>
-              {song => (
-                <box orientation={Gtk.Orientation.HORIZONTAL}>
-                  {/* make widthRequest width + margin */}
-                  <overlay
-                    heightRequest={40}
-                    widthRequest={50}
-                    class="queueTb">
-                    <Gtk.Picture
-                      contentFit={Gtk.ContentFit.COVER}
-                      $type="overlay"
-                      file={Gio.File.new_for_path(song[2])}
-                    />
-                  </overlay>
-
-                  <box orientation={Gtk.Orientation.VERTICAL}>
-                    <label
-                      class="primary"
-                      label={song[0]}
-                      halign={Gtk.Align.START}
-                    />
-                    <label
-                      class="secondary"
-                      label={song[1]}
-                      halign={Gtk.Align.START}
-                    />
+        {/* Queue Section */}
+        <box orientation={Gtk.Orientation.VERTICAL} class="queue-section" spacing={4}>
+          <label label="Queue" class="qlabel" halign={Gtk.Align.CENTER} />
+          <scrolledwindow heightRequest={100} widthRequest={280} halign={Gtk.Align.CENTER}>
+            <box orientation={Gtk.Orientation.VERTICAL} class="songs" spacing={6}>
+              <For each={queue}>
+                {song => (
+                  <box orientation={Gtk.Orientation.HORIZONTAL} spacing={12} class="queue-item" halign={Gtk.Align.CENTER}>
+                    <box orientation={Gtk.Orientation.VERTICAL} valign={Gtk.Align.CENTER}>
+                      <label class="primary queue-title" label={song[0]} halign={Gtk.Align.CENTER} />
+                      <label class="secondary queue-artist" label={song[1]} halign={Gtk.Align.CENTER} />
+                    </box>
                   </box>
-                </box>
-              )}
-            </For>
-          </box>
-        </scrolledwindow>
+                )}
+              </For>
+            </box>
+          </scrolledwindow>
+        </box>
+        
       </box>
     </Popup>
   );

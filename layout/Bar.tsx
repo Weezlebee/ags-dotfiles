@@ -4,8 +4,9 @@ const { TOP, LEFT, RIGHT } = Astal.WindowAnchor;
 
 import { ArchButton, ArchPopup } from '../widget/Arch.tsx';
 import { WorkspaceButtons } from '../widget/Workspaces.tsx';
-import { PlayerButton, PlayerPopup } from '../widget/Player.tsx';
-import { Clock } from '../widget/Clock.tsx';
+import { PlayerButton, PlayerPopup, playerMargin } from '../widget/Player.tsx'; 
+import { ClockButton, clockMargin } from '../widget/Clock.tsx'; 
+import { CalendarPopup } from '../widget/Calendar.tsx';       
 import { Keyboard } from '../widget/Keyboard.tsx';
 import { WifiButton, WifiPopup } from '../widget/Wifi.tsx';
 import {
@@ -15,6 +16,7 @@ import {
 import { BatteryButton, BatteryPopup } from '../widget/Battery.tsx';
 import { VolumeButton, VolumePopup } from '../widget/Volume.tsx';
 import { NotificationButton } from '../widget/Notifications.tsx';
+import { WeatherButton } from '../widget/Weather.tsx';
 
 export default function Bar(gdkmonitor: Gdk.Monitor) {
   return (
@@ -30,26 +32,30 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
         <centerbox cssName="centerbox">
           <box $type="start">
             <ArchButton />
-            <WorkspaceButtons
-              icons={{ 1: '', 2: '', 3: '󰈹', 4: '' }}
-            />
+            <WeatherButton gdkmonitor={gdkmonitor} />
+            <NotificationButton />
             <PlayerButton altLayout={true} />
           </box>
           <box $type="center">
-            <Clock />
+            <WorkspaceButtons
+              icons={{ 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' }}
+            />
           </box>
           <box $type="end">
+            <ClockButton gdkmonitor={gdkmonitor} />
             <Keyboard />
-            <WifiButton gdkmonitor={gdkmonitor} />
             <BluetoothButton gdkmonitor={gdkmonitor} />
-            <BatteryButton gdkmonitor={gdkmonitor} />
             <VolumeButton gdkmonitor={gdkmonitor} />
-            <NotificationButton />
+            <WifiButton gdkmonitor={gdkmonitor} />
+            <BatteryButton gdkmonitor={gdkmonitor} />
           </box>
         </centerbox>
       </window>
+      
+      {/* Popups Overlay Layer */}
       <ArchPopup gdkmonitor={gdkmonitor} />
-      <PlayerPopup gdkmonitor={gdkmonitor} />
+      <PlayerPopup gdkmonitor={gdkmonitor} margin={playerMargin} /> 
+      <CalendarPopup gdkmonitor={gdkmonitor} margin={clockMargin} /> 
       <WifiPopup gdkmonitor={gdkmonitor} />
       <BluetoothPopup gdkmonitor={gdkmonitor} />
       <BatteryPopup gdkmonitor={gdkmonitor} />

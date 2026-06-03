@@ -1,0 +1,24 @@
+{
+  "data": {
+    "latitude": 41.265175,
+    "longitude": -72.8723,
+    "generationtime_ms": 0.14162063598632812,
+    "utc_offset_seconds": 0,
+    "timezone": "GMT",
+    "timezone_abbreviation": "GMT",
+    "elevation": 7,
+    "current_units": {
+      "time": "iso8601",
+      "interval": "seconds",
+      "temperature_2m": "°C",
+      "weathercode": "wmo code"
+    },
+    "current": {
+      "time": "2026-06-03T21:00",
+      "interval": 900,
+      "temperature_2m": 24.7,
+      "weathercode": 0
+    }
+  },
+  "expires": 1780521680780
+}

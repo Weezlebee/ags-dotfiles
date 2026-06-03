@@ -41,7 +41,7 @@ execAsync(`mkdir -p ${thumbnailDirectory}`).then(() =>
   })
 );
 
-execAsync('awww query -j').then((out: string) => {
+execAsync('swww query -j').then((out: string) => {
   setUsing(JSON.parse(out)[''][0].displaying.image ?? '');
 });
 
@@ -141,7 +141,7 @@ export default function WallpaperPicker(gdkmonitor: Gdk.Monitor) {
               ).catch(console.error);
             } else {
               execAsync(
-                `awww img --transition-type grow --transition-pos 0.857,0.977 --transition-step 90 ${home}/${wallpaperDirectory}/${wp}`
+                `swww img --transition-type grow --transition-pos 0.857,0.977 --transition-step 90 ${home}/${wallpaperDirectory}/${wp}`
               );
               execAsync(
                 `setsid matugen -m dark --source-color-index 0 image ${matugenSrc}`
